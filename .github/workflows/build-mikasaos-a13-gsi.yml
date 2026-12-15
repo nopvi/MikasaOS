@@ -63,7 +63,22 @@ jobs:
           cd $WORK_DIR/src
           repo init -u https://android.googlesource.com/platform/manifest -b $AOSP_TAG --depth=1
           git clone https://github.com/TrebleDroid/treble_manifest .repo/local_manifests -b android-13.0
-          repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle || repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle
+          # buang device/kernel/cts/test yg gak kepake buat gsi, disk runner sempit
+          python3 <<'PY'
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('.repo/manifests/default.xml')
+          out = ['<?xml version="1.0" encoding="UTF-8"?>', '<manifest>']
+          for p in tree.getroot().iter('project'):
+              path = p.get('path') or ''
+              name = p.get('name') or ''
+              if path.startswith('device/') or (path.startswith('kernel/') and path != 'kernel/configs') or path in ('cts', 'platform_testing') or (path.startswith('test/') and not path.startswith('test/suite_harness')) or path.startswith('developers/') or path.startswith(('prebuilts/abi-dumps', 'prebuilts/ndk', 'prebuilts/devguide')):
+                  out.append(f'<remove-project name="{name}" />')
+          out.append('</manifest>')
+          open('.repo/local_manifests/slim.xml', 'w').write('\n'.join(out))
+          print('slim manifest ok')
+          PY
+          repo sync -c --depth=1 -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune || repo sync -c --depth=1 -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune
+          du -sh . .repo 2>/dev/null | head
           df -h .
 
       - name: patch mikasa
