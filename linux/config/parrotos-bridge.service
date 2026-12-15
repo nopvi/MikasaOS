@@ -1,0 +1,15 @@
+[Unit]
+Description=ParrotOS Hardware Bridge Client
+Documentation=https://github.com/orailnoor/ParrotOS
+After=network.target dbus.service
+Wants=dbus.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/parrotos-bridge --socket /run/parrotos/bridge.sock
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

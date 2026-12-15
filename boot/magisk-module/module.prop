@@ -1,0 +1,6 @@
+id=parrotos_boot_animation
+name=ParrotOS Boot Animation
+version=1.0.0
+versionCode=1
+author=orailnoor
+description=Replaces the Android boot animation with the ParrotOS loading screen. Systemless — safe to remove via Magisk.

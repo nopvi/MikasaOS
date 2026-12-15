@@ -1,0 +1,42 @@
+name: build parrotos apk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # rootfs parrot kegedean buat commit, download dulu biar apk offline-ready
+      - name: ambil rootfs parrot
+        run: |
+          chmod +x scripts/fetch-parrot-rootfs.sh
+          ./scripts/fetch-parrot-rootfs.sh
+
+      - name: android sdk
+        uses: android-actions/setup-android@v3
+
+      - name: build debug apk
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleDebug --stacktrace
+          ls -lh app/build/outputs/apk/debug/
+
+      - name: upload apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: parrotos-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
