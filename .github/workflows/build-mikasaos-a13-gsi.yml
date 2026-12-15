@@ -63,6 +63,8 @@ jobs:
           cd $WORK_DIR/src
           repo init -u https://android.googlesource.com/platform/manifest -b $AOSP_TAG --depth=1
           git clone https://github.com/TrebleDroid/treble_manifest .repo/local_manifests -b android-13.0
+          # branch pie di td udah ganti main
+          sed -i 's|name="vendor_hardware_overlay" remote="td" revision="pie"|name="vendor_hardware_overlay" remote="td" revision="main"|' .repo/local_manifests/manifest.xml
           # buang device/kernel/cts/test yg gak kepake buat gsi, disk runner sempit
           python3 <<'PY'
           import xml.etree.ElementTree as ET
