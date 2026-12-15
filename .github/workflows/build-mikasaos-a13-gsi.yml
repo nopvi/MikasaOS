@@ -163,10 +163,10 @@ jobs:
           p = pathlib.Path('external/golang-protobuf/Android.gen.bp')
           if p.exists():
               s = p.read_text()
-              s2, n = re.subn(r'\nbootstrap_go_package\s*\{[^}]*name:\s*"golang-protobuf-testing-protopack"[^}]*\}\n?', '\n', s, flags=re.S)
+              s2, n = re.subn(r'\nbootstrap_go_package\s*\{[^}]*name:\s*"golang-protobuf-testing-[^"]*"[^}]*\}\n?', '\n', s, flags=re.S)
               if n:
                   p.write_text(s2)
-                  print('removed golang-protobuf-testing-protopack')
+                  print('removed golang-protobuf testing modules:', n)
           PY
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
