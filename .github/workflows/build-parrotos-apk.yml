@@ -26,8 +26,14 @@ jobs:
           chmod +x scripts/fetch-parrot-rootfs.sh
           ./scripts/fetch-parrot-rootfs.sh
 
-      - name: android sdk
-        uses: android-actions/setup-android@v3
+      # setup-android@v3 tries to install the 'tools' package google already
+      # removed, which fails on newer sdkmanager. use the runner's sdkmanager.
+      - name: android sdk 35
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: build debug apk
         working-directory: android
