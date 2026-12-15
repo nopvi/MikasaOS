@@ -112,6 +112,8 @@ jobs:
           PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
           EOF
           grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
+          # bp test yg butuh csuite_test, bikin soong bootstrap gagal
+          rm -f art/test/Android.bp frameworks/base/libs/WindowManager/Shell/tests/flicker/pip/Android.bp
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
 
