@@ -133,9 +133,9 @@ jobs:
                   else:
                       i += 1
           dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend"}
-          lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
+          lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|contents|stub_libs)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|cts[A-Z])[^"]*"'
-          listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|rustlibs|header_libs)\s*:\s*\['
+          listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|rustlibs|header_libs|contents|stub_libs)\s*:\s*\['
           def clean(blk):
               parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
               tok = '"(?:' + '|'.join(parts) + ')"'
@@ -166,14 +166,15 @@ jobs:
                   for a, b, t, blk in spans(lines):
                       nm = re.search(r'name\s*:\s*"([^"]+)"', blk)
                       protected = t.endswith('defaults') or bool(nm and nm.group(1).endswith('defaults'))
-                      hit = t == 'csuite_test' or bool(re.search(lst + badpat, blk, re.S | re.I))
+                      direct = t == 'csuite_test' or bool(re.search(lst + badpat, blk, re.S | re.I))
+                      hit = direct
                       if not hit and dead:
                           hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
-                      if hit and not protected:
+                      if hit and not protected and direct:
                           repl[(a, b)] = ''
                           if nm:
                               newdead.add(nm.group(1))
-                      elif hit and protected:
+                      elif hit:
                           repl[(a, b)] = clean(blk)
                   if repl:
                       out, i = [], 0
