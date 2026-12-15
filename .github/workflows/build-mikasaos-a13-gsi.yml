@@ -132,7 +132,7 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = set()
+          dead = {"jsonlib"}  # jsonlib dari cts yg kepangkas
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
           for _ in range(6):
               newdead = set()
