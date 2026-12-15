@@ -73,7 +73,7 @@ jobs:
           for p in tree.getroot().iter('project'):
               path = p.get('path') or ''
               name = p.get('name') or ''
-              if path.startswith('device/') or (path.startswith('kernel/') and path != 'kernel/configs') or path in ('cts', 'platform_testing') or (path.startswith('test/') and not path.startswith('test/suite_harness')) or path.startswith('developers/') or path.startswith(('prebuilts/abi-dumps', 'prebuilts/ndk', 'prebuilts/devguide')):
+              if path.startswith('device/') or (path.startswith('kernel/') and path != 'kernel/configs') or path == 'cts' or (path.startswith('test/') and not path.startswith('test/suite_harness')) or path.startswith('developers/') or path.startswith(('prebuilts/abi-dumps', 'prebuilts/ndk', 'prebuilts/devguide')):
                   out.append(f'<remove-project name="{name}" />')
           out.append('</manifest>')
           open('.repo/local_manifests/slim.xml', 'w').write('\n'.join(out))
@@ -133,7 +133,8 @@ jobs:
               p.write_text(''.join(out))
           PY
           # bp test yg refer ke cts_defaults/csuite_test, buang aja
-          grep -rl --include='*.bp' -E '"cts_[a-z_]*"|csuite_test' . 2>/dev/null | grep -v '^\./art/test/Android.bp$' | xargs -r rm -f
+          grep -rl --include='*.bp' -E '"(cts_|mts-)[a-z_-]*"|csuite_test' . 2>/dev/null | grep -v '^\./art/test/Android.bp$' | xargs -r rm -f
+          find . -type f -name Android.bp | grep -E '/(tests?|javatests)/' | grep -v '^\./art/' | grep -v '^\./test/suite_harness/' | xargs -r rm -f
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
 
