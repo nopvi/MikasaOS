@@ -112,8 +112,28 @@ jobs:
           PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
           EOF
           grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
-          # bp test yg butuh csuite_test, bikin soong bootstrap gagal
-          rm -f art/test/Android.bp frameworks/base/libs/WindowManager/Shell/tests/flicker/pip/Android.bp
+          # cabut blok csuite_test dari art/test, defaults di file itu masih kepake
+          python3 <<'PY'
+          import pathlib, re
+          p = pathlib.Path('art/test/Android.bp')
+          if p.exists():
+              text = p.read_text()
+              out, lines, i = [], text.splitlines(True), 0
+              while i < len(lines):
+                  if re.match(r'csuite_test\s*\{', lines[i]):
+                      depth = 0
+                      while i < len(lines):
+                          depth += lines[i].count('{') - lines[i].count('}')
+                          i += 1
+                          if depth == 0:
+                              break
+                      continue
+                  out.append(lines[i])
+                  i += 1
+              p.write_text(''.join(out))
+          PY
+          # bp test yg refer ke cts_defaults/csuite_test, buang aja
+          grep -rl --include='*.bp' -E '"cts_defaults"|csuite_test' . 2>/dev/null | grep -v '^\./art/test/Android.bp$' | xargs -r rm -f
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
 
