@@ -132,7 +132,7 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib"}  # jsonlib comes from the trimmed cts
+          dead = {"jsonlib", "libvts_vintf_test_common"}  # both come from trimmed projects
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
           for _ in range(6):
               newdead = set()
