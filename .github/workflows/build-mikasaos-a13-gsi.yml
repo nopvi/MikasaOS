@@ -133,7 +133,7 @@ jobs:
               p.write_text(''.join(out))
           PY
           # bp test yg refer ke cts_defaults/csuite_test, buang aja
-          grep -rl --include='*.bp' -E '"cts_defaults"|csuite_test' . 2>/dev/null | grep -v '^\./art/test/Android.bp$' | xargs -r rm -f
+          grep -rl --include='*.bp' -E '"cts_[a-z_]*"|csuite_test' . 2>/dev/null | grep -v '^\./art/test/Android.bp$' | xargs -r rm -f
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
 
