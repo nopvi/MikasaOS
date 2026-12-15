@@ -112,28 +112,37 @@ jobs:
           PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
           EOF
           grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
-          # cabut blok csuite_test dari art/test, defaults di file itu masih kepake
+          # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite)
           python3 <<'PY'
           import pathlib, re
-          p = pathlib.Path('art/test/Android.bp')
-          if p.exists():
-              text = p.read_text()
-              out, lines, i = [], text.splitlines(True), 0
+          bad = r'"(cts_defaults|cts_support_defaults|mts_defaults)"'
+          for p in pathlib.Path('.').rglob('*.bp'):
+              if '.repo' in p.parts:
+                  continue
+              lines = p.read_text(errors='ignore').splitlines(True)
+              out, i, changed = [], 0, False
               while i < len(lines):
-                  if re.match(r'csuite_test\s*\{', lines[i]):
-                      depth = 0
-                      while i < len(lines):
-                          depth += lines[i].count('{') - lines[i].count('}')
-                          i += 1
+                  m = re.match(r'([A-Za-z_][\w]*)\s*\{', lines[i]) if lines[i] and not lines[i][0].isspace() else None
+                  if m:
+                      depth, j, block = 0, i, []
+                      while j < len(lines):
+                          depth += lines[j].count('{') - lines[j].count('}')
+                          block.append(lines[j])
+                          j += 1
                           if depth == 0:
                               break
+                      text = ''.join(block)
+                      if m.group(1) == 'csuite_test' or re.search(r'defaults\s*:\s*\[[^\]]*' + bad, text, re.S):
+                          changed = True
+                      else:
+                          out.extend(block)
+                      i = j
                       continue
                   out.append(lines[i])
                   i += 1
-              p.write_text(''.join(out))
+              if changed:
+                  p.write_text(''.join(out))
           PY
-          # bp di folder test bikin bootstrap gagal di tree slim, buang aja
-          find . -type f -name Android.bp | grep -E '/(tests?|javatests)/' | grep -v '^\./art/' | grep -v '^\./test/suite_harness/' | xargs -r rm -f
           rm -rf .repo
           grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
 
