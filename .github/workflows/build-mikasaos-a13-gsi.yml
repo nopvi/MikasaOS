@@ -77,7 +77,7 @@ jobs:
           open('.repo/local_manifests/slim.xml', 'w').write('\n'.join(out))
           print('slim manifest ok')
           PY
-          repo sync -c --depth=1 -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune || repo sync -c --depth=1 -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune
+          repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune || repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle --optimized-fetch --prune
           du -sh . .repo 2>/dev/null | head
           df -h .
 
