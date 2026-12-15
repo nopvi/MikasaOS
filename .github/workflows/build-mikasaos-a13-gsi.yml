@@ -1,0 +1,174 @@
+name: build mikasaos a13 gsi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WORK_DIR: /mnt/mikasaos
+  OUT_DIR: /mnt/mikasaos/out
+  TARGET: treble_arm64_bvN-userdebug
+  AOSP_TAG: android-13.0.0_r74
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      # buang paket bawaan runner biar disk lega
+      - name: free space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: true
+          swap-storage: true
+
+      # swap 16gb, build aosp gampang kena oom
+      - name: swap 16gb
+        run: |
+          sudo mkdir -p /mnt/mikasaos
+          sudo fallocate -l 16G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=16384 status=progress
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          sudo sysctl vm.swappiness=10
+          free -h
+          df -h / /mnt
+
+      - name: install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 libx11-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 python3-pip rsync bc libncurses-dev android-sdk-libsparse-utils e2fsprogs file xz-utils
+          mkdir -p $HOME/bin
+          curl -s https://storage.googleapis.com/git-repo-downloads/repo -o $HOME/bin/repo
+          chmod +x $HOME/bin/repo
+          git config --global user.email "mikasaos@users.noreply.github.com"
+          git config --global user.name "MikasaOS"
+
+      # phhusson mentok di 12.0, 13.0 lanjut di TrebleDroid treble_manifest
+      - name: sync aosp 13
+        run: |
+          export PATH=$HOME/bin:$PATH
+          mkdir -p $WORK_DIR/src
+          cd $WORK_DIR/src
+          repo init -u https://android.googlesource.com/platform/manifest -b $AOSP_TAG --depth=1
+          git clone https://github.com/TrebleDroid/treble_manifest .repo/local_manifests -b android-13.0
+          repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle || repo sync -c -j$(nproc) --force-sync --no-tags --no-clone-bundle
+          df -h .
+
+      - name: patch mikasa
+        run: |
+          cd $WORK_DIR/src
+          (cd device/phh/treble && git clean -fdx && bash generate.sh)
+          sed -i 's/2147483648/4294967296/' device/phh/treble/tdgsi_arm64_ab/BoardConfig.mk
+          mkdir -p device/phh/treble/mikasa
+          cat > device/phh/treble/mikasa/mikasa-init <<'EOF'
+          #!/system/bin/sh
+          # mikasa-init, siapin mount buat chroot ubuntu
+          ROOT=/system/ubuntu
+          [ -d "$ROOT/bin" ] || exit 0
+          mkdir -p "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/data" "$ROOT/tmp" "$ROOT/root"
+          mount -t proc proc "$ROOT/proc" 2>/dev/null
+          mount --bind /sys "$ROOT/sys" 2>/dev/null
+          mount --bind /dev "$ROOT/dev" 2>/dev/null
+          mount --bind /data "$ROOT/data" 2>/dev/null
+          chmod 1777 "$ROOT/tmp" 2>/dev/null
+          touch "$ROOT/.mikasa_chroot"
+          setprop persist.sys.mikasa.chroot 1
+          exit 0
+          EOF
+          chmod +x device/phh/treble/mikasa/mikasa-init
+          cat >> device/phh/treble/base.mk <<'EOF'
+
+          # mikasa: phh-su + mikasa-init
+          PRODUCT_PACKAGES += phh-su
+          PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
+          EOF
+          grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
+          rm -rf .repo
+          grep -n mikasa system/core/rootdir/init.rc device/phh/treble/base.mk | head
+
+      - name: build gsi
+        run: |
+          cd $WORK_DIR/src
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch $TARGET
+          make RELAX_USES_LIBRARY_CHECK=true BUILD_NUMBER=$(date +%y%m%d) -j$(nproc) systemimage
+          ls -lh $OUT_DIR/target/product/tdgsi_arm64_ab/system.img
+          df -h / /mnt
+
+      # ubuntu-base 24.04 arm64, ekstrak doang, binary arm64 gak dieksekusi di runner
+      - name: inject ubuntu
+        run: |
+          cd $WORK_DIR/src
+          img=$OUT_DIR/target/product/tdgsi_arm64_ab/system.img
+          if file "$img" | grep -qi sparse; then
+            simg2img "$img" "$img.raw"
+            mv "$img.raw" "$img"
+          fi
+          ver=$(curl -fsSL https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ | grep -oE 'ubuntu-base-24\.04[^"]*-arm64\.tar\.gz' | sort -V | tail -1)
+          echo "ubuntu tar: $ver"
+          curl -fL -o /tmp/ubuntu.tar.gz "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$ver"
+          sudo mkdir -p /mnt/imgmnt/ubuntu
+          sudo mount -o loop,rw "$img" /mnt/imgmnt
+          sudo tar -xzpf /tmp/ubuntu.tar.gz -C /mnt/imgmnt/ubuntu || true
+          test -x /mnt/imgmnt/ubuntu/bin/bash
+          sudo install -m 0755 -o root -g root device/phh/treble/mikasa/mikasa-init /mnt/imgmnt/bin/mikasa-init
+          sudo rm -f /mnt/imgmnt/ubuntu/etc/resolv.conf
+          printf 'nameserver 8.8.8.8\nnameserver 1.1.1.1\n' | sudo tee /mnt/imgmnt/ubuntu/etc/resolv.conf >/dev/null
+          sudo touch /mnt/imgmnt/ubuntu/.mikasa_chroot
+          if ! sudo grep -rq mikasa-init /mnt/imgmnt/etc/init/ 2>/dev/null; then
+            sudo mkdir -p /mnt/imgmnt/etc/init/hw
+            printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' | sudo tee -a /mnt/imgmnt/etc/init/hw/init.rc >/dev/null
+          fi
+          sudo tee -a /mnt/imgmnt/etc/mkshrc >/dev/null <<'EOS'
+          # mikasa auto-chroot
+          case $- in
+          *i*)
+            if [ -z "$MIKASA_CHROOT" ] && [ "$MIKASA_NO_CHROOT" != 1 ] && [ ! -f /.mikasa_chroot ] && [ -d /system/ubuntu/bin ]; then
+              export MIKASA_CHROOT=1
+              if command -v chroot >/dev/null 2>&1; then
+                exec chroot /system/ubuntu /bin/bash -l
+              else
+                exec toybox chroot /system/ubuntu /bin/bash -l
+              fi
+            fi
+            ;;
+          esac
+          EOS
+          sudo sync
+          sudo umount /mnt/imgmnt
+          ls -lh "$img"
+
+      - name: compress img
+        run: |
+          img=$OUT_DIR/target/product/tdgsi_arm64_ab/system.img
+          mkdir -p $WORK_DIR/dist
+          xz -T0 -c "$img" > $WORK_DIR/dist/MikasaOS-A13-arm64-ab.img.xz
+          cd $WORK_DIR/dist && sha256sum MikasaOS-A13-arm64-ab.img.xz > MikasaOS-A13-arm64-ab.img.xz.sha256
+          echo "TAG=MikasaOS-A13-$(date +%Y%m%d%H%M)" >> $GITHUB_ENV
+          ls -lh $WORK_DIR/dist
+
+      - name: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: ${{ env.TAG }}
+          body: |
+            MikasaOS A13 arm64-ab
+            base android-13.0.0_r74, treble_arm64_bvN-userdebug
+            root phh-su, ubuntu 24.04 arm64 di /system/ubuntu
+            auto-chroot lewat mikasa-init + mkshrc, set MIKASA_NO_CHROOT=1 buat skip
+          files: |
+            /mnt/mikasaos/dist/MikasaOS-A13-arm64-ab.img.xz
+            /mnt/mikasaos/dist/MikasaOS-A13-arm64-ab.img.xz.sha256
