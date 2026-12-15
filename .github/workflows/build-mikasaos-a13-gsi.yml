@@ -132,9 +132,9 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend"}
+          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|contents|stub_libs)\s*:\s*\[[^\]]*'
-          badpat = r'"(cts[-_]|mts[-_]|vts[-_]|cts[A-Z])[^"]*"'
+          badpat = r'"(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|cts[A-Z])[^"]*"'
           listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|rustlibs|header_libs|contents|stub_libs)\s*:\s*\['
           def clean(blk):
               parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
