@@ -112,36 +112,50 @@ jobs:
           PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
           EOF
           grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
-          # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite)
+          # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite), multi-pass sampe stabil
           python3 <<'PY'
           import pathlib, re
-          bad = r'"(cts[-_]|mts[-_]|cts[A-Z])[^"]*"'
-          for p in pathlib.Path('.').rglob('*.bp'):
-              if '.repo' in p.parts:
-                  continue
-              lines = p.read_text(errors='ignore').splitlines(True)
-              out, i, changed = [], 0, False
+          files = {p: p.read_text(errors='ignore') for p in pathlib.Path('.').rglob('*.bp') if '.repo' not in p.parts}
+          orig = dict(files)
+          def spans(lines):
+              i = 0
               while i < len(lines):
                   m = re.match(r'([A-Za-z_][\w]*)\s*\{', lines[i]) if lines[i] and not lines[i][0].isspace() else None
                   if m:
-                      depth, j, block = 0, i, []
+                      depth, j = 0, i
                       while j < len(lines):
                           depth += lines[j].count('{') - lines[j].count('}')
-                          block.append(lines[j])
                           j += 1
                           if depth == 0:
                               break
-                      text = ''.join(block)
-                      if m.group(1) == 'csuite_test' or re.search(r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps)\s*:\s*\[[^\]]*' + bad, text, re.S | re.I):
-                          changed = True
-                      else:
-                          out.extend(block)
+                      yield i, j, m.group(1), ''.join(lines[i:j])
                       i = j
-                      continue
-                  out.append(lines[i])
-                  i += 1
-              if changed:
-                  p.write_text(''.join(out))
+                  else:
+                      i += 1
+          dead = set()
+          lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
+          for _ in range(6):
+              newdead = set()
+              for p, text in list(files.items()):
+                  lines = text.splitlines(True)
+                  drop = set()
+                  for a, b, t, blk in spans(lines):
+                      hit = t == 'csuite_test' or bool(re.search(lst + r'"(cts[-_]|mts[-_]|cts[A-Z])[^"]*"', blk, re.S | re.I))
+                      if not hit and dead:
+                          hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
+                      if hit:
+                          drop.add((a, b))
+                          nm = re.search(r'name\s*:\s*"([^"]+)"', blk)
+                          if nm:
+                              newdead.add(nm.group(1))
+                  if drop:
+                      files[p] = ''.join(l for idx, l in enumerate(lines) if not any(a <= idx < b for a, b in drop))
+              if not (newdead - dead):
+                  break
+              dead |= newdead
+          for p, text in files.items():
+              if text != orig[p]:
+                  p.write_text(text)
           PY
           # go-cmp tidak disync; buang modul test protobuf yang bergantung padanya
           python3 <<'PY'
