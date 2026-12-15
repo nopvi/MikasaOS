@@ -115,7 +115,7 @@ jobs:
           # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite)
           python3 <<'PY'
           import pathlib, re
-          bad = r'"[^"]*(cts|mts)[^"]*"'
+          bad = r'"(cts[-_]|mts[-_]|cts[A-Z])[^"]*"'
           for p in pathlib.Path('.').rglob('*.bp'):
               if '.repo' in p.parts:
                   continue
