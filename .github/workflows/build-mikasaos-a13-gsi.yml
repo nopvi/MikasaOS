@@ -140,7 +140,7 @@ jobs:
                   lines = text.splitlines(True)
                   drop = set()
                   for a, b, t, blk in spans(lines):
-                      hit = t == 'csuite_test' or bool(re.search(lst + r'"(cts[-_]|mts[-_]|cts[A-Z])[^"]*"', blk, re.S | re.I))
+                      hit = t == 'csuite_test' or bool(re.search(lst + r'"(cts[-_]|mts[-_]|vts[-_]|cts[A-Z])[^"]*"', blk, re.S | re.I))
                       if not hit and dead:
                           hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
                       if hit:
