@@ -36,6 +36,7 @@ jobs:
       - name: swap 16gb
         run: |
           sudo mkdir -p /mnt/mikasaos
+          sudo chown -R $USER:$USER /mnt/mikasaos
           sudo fallocate -l 16G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=16384 status=progress
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
