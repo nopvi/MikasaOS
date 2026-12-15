@@ -115,7 +115,7 @@ jobs:
           # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite)
           python3 <<'PY'
           import pathlib, re
-          bad = r'"(cts_defaults|cts_support_defaults|mts_defaults)"'
+          bad = r'"[^"]*(cts|mts)[^"]*"'
           for p in pathlib.Path('.').rglob('*.bp'):
               if '.repo' in p.parts:
                   continue
@@ -132,7 +132,7 @@ jobs:
                           if depth == 0:
                               break
                       text = ''.join(block)
-                      if m.group(1) == 'csuite_test' or re.search(r'defaults\s*:\s*\[[^\]]*' + bad, text, re.S):
+                      if m.group(1) == 'csuite_test' or re.search(r'defaults\s*:\s*\[[^\]]*' + bad, text, re.S | re.I):
                           changed = True
                       else:
                           out.extend(block)
