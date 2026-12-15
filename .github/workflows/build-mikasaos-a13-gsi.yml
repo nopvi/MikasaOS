@@ -132,7 +132,7 @@ jobs:
                           if depth == 0:
                               break
                       text = ''.join(block)
-                      if m.group(1) == 'csuite_test' or re.search(r'defaults\s*:\s*\[[^\]]*' + bad, text, re.S | re.I):
+                      if m.group(1) == 'csuite_test' or re.search(r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps)\s*:\s*\[[^\]]*' + bad, text, re.S | re.I):
                           changed = True
                       else:
                           out.extend(block)
