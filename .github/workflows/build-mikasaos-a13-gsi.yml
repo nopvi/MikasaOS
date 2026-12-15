@@ -135,16 +135,27 @@ jobs:
           dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|cts[A-Z])[^"]*"'
+          listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data|rustlibs|header_libs)\s*:\s*\['
           def clean(blk):
-              out = []
+              parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
+              tok = '"(?:' + '|'.join(parts) + ')"'
+              out, inlist, depth = [], False, 0
               for l in blk.splitlines(True):
-                  s = l.strip().strip(',')
-                  if s.startswith('"') and s.endswith('"') and (re.match(badpat, s, re.I) or s.strip('"').lstrip(':') in dead):
-                      continue
-                  for d in dead:
-                      l = l.replace(f'"{d}", ', '').replace(f', "{d}"', '').replace(f'"{d}"', '')
-                  l = re.sub(badpat + r'\s*,\s*', '', l, flags=re.I)
-                  l = re.sub(r',\s*' + badpat, '', l, flags=re.I)
+                  if not inlist and re.match(listkey, l):
+                      inlist = True
+                  if inlist:
+                      s = l.strip().strip(',')
+                      if s.startswith('"') and s.endswith('"') and re.fullmatch(tok, s, re.I):
+                          depth += l.count('[') - l.count(']')
+                          if depth <= 0:
+                              inlist = False
+                          continue
+                      l = re.sub(tok + r'\s*,\s*', '', l, flags=re.I)
+                      l = re.sub(r',\s*' + tok, '', l, flags=re.I)
+                      l = re.sub(tok, '', l, flags=re.I)
+                      depth += l.count('[') - l.count(']')
+                      if depth <= 0:
+                          inlist = False
                   out.append(l)
               return ''.join(out)
           for _ in range(6):
