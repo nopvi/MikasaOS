@@ -20,7 +20,7 @@ jobs:
       - name: checkout
         uses: actions/checkout@v4
 
-      # buang paket bawaan runner biar disk lega
+      # drop the runner's stock packages to free disk space
       - name: free space
         uses: jlumbroso/free-disk-space@main
         with:
@@ -32,7 +32,7 @@ jobs:
           preinstalled-runtimes: true
           swap-storage: true
 
-      # swap 16gb, build aosp gampang kena oom
+      # 16gb swap, aosp builds oom easily
       - name: swap 16gb
         run: |
           sudo mkdir -p /mnt/mikasaos
@@ -55,7 +55,7 @@ jobs:
           git config --global user.email "mikasaos@users.noreply.github.com"
           git config --global user.name "MikasaOS"
 
-      # phhusson mentok di 12.0, 13.0 lanjut di TrebleDroid treble_manifest
+      # phhusson stops at 12.0, 13.0 continues in the TrebleDroid treble_manifest
       - name: sync aosp 13
         run: |
           export PATH=$HOME/bin:$PATH
@@ -63,9 +63,9 @@ jobs:
           cd $WORK_DIR/src
           repo init -u https://android.googlesource.com/platform/manifest -b $AOSP_TAG --depth=1
           git clone https://github.com/TrebleDroid/treble_manifest .repo/local_manifests -b android-13.0
-          # branch pie di td udah ganti main
+          # the pie branch in td has been renamed to main
           sed -i 's|name="vendor_hardware_overlay" remote="td" revision="pie"|name="vendor_hardware_overlay" remote="td" revision="main"|' .repo/local_manifests/manifest.xml
-          # buang device/kernel/cts/test yg gak kepake buat gsi, disk runner sempit
+          # drop the device/kernel/cts/test stuff the gsi doesn't need, runner disk is tight
           python3 <<'PY'
           import xml.etree.ElementTree as ET
           tree = ET.parse('.repo/manifests/default.xml')
@@ -91,7 +91,7 @@ jobs:
           mkdir -p device/phh/treble/mikasa
           cat > device/phh/treble/mikasa/mikasa-init <<'EOF'
           #!/system/bin/sh
-          # mikasa-init, siapin mount buat chroot ubuntu
+          # mikasa-init, prepare the mounts for the ubuntu chroot
           ROOT=/system/ubuntu
           [ -d "$ROOT/bin" ] || exit 0
           mkdir -p "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/data" "$ROOT/tmp" "$ROOT/root"
@@ -112,7 +112,7 @@ jobs:
           PRODUCT_COPY_FILES += device/phh/treble/mikasa/mikasa-init:system/bin/mikasa-init
           EOF
           grep -q mikasa-init system/core/rootdir/init.rc || printf '\non boot\n    exec - root -- /system/bin/mikasa-init\n' >> system/core/rootdir/init.rc
-          # cabut blok modul test yg pakai defaults dari project kepangkas (cts/mts/csuite), multi-pass sampe stabil
+          # drop test module blocks that use defaults from trimmed projects (cts/mts/csuite), multi-pass until stable
           python3 <<'PY'
           import pathlib, re
           files = {p: p.read_text(errors='ignore') for p in pathlib.Path('.').rglob('*.bp') if '.repo' not in p.parts}
@@ -132,7 +132,7 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib"}  # jsonlib dari cts yg kepangkas
+          dead = {"jsonlib"}  # jsonlib comes from the trimmed cts
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data)\s*:\s*\[[^\]]*'
           for _ in range(6):
               newdead = set()
@@ -170,7 +170,7 @@ jobs:
           ls -lh $OUT_DIR/target/product/tdgsi_arm64_ab/system.img
           df -h / /mnt
 
-      # ubuntu-base 24.04 arm64, ekstrak doang, binary arm64 gak dieksekusi di runner
+      # ubuntu-base 24.04 arm64, extract only, the arm64 binaries are not executed on the runner
       - name: inject ubuntu
         run: |
           cd $WORK_DIR/src
@@ -231,7 +231,7 @@ jobs:
             MikasaOS A13 arm64-ab
             base android-13.0.0_r74, treble_arm64_bvN-userdebug
             root phh-su, ubuntu 24.04 arm64 di /system/ubuntu
-            auto-chroot lewat mikasa-init + mkshrc, set MIKASA_NO_CHROOT=1 buat skip
+            auto-chroot via mikasa-init + mkshrc, set MIKASA_NO_CHROOT=1 to skip
           files: |
             /mnt/mikasaos/dist/MikasaOS-A13-arm64-ab.img.xz
             /mnt/mikasaos/dist/MikasaOS-A13-arm64-ab.img.xz.sha256

@@ -20,8 +20,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # rootfs parrot kegedean buat commit, download dulu biar apk offline-ready
-      - name: ambil rootfs parrot
+      # the parrot rootfs is too big to commit, download it first so the apk works offline
+      - name: fetch parrot rootfs
         run: |
           chmod +x scripts/fetch-parrot-rootfs.sh
           ./scripts/fetch-parrot-rootfs.sh

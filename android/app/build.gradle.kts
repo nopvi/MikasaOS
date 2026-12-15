@@ -59,11 +59,11 @@ val verifyBundledRootfs by tasks.registering {
     doLast {
         val asset = rootfsDirectory.file("parrotos-rootfs-arm64.tgz").asFile
         val checksumFile = rootfsDirectory.file("parrotos-rootfs-arm64.tgz.sha256").asFile
-        // Rootfs parrot-nya ~102 MB, kegedean buat ikut commit. Asset boleh
-        // absen: runtime bakal download dari URL release (RootfsManager),
-        // atau jalanin scripts/fetch-parrot-rootfs.sh buat bundel offline.
+        // The parrot rootfs is ~102 MB, too big to commit. The asset may be
+        // absent: the runtime downloads it from the release URL (RootfsManager),
+        // or run scripts/fetch-parrot-rootfs.sh to bundle it offline.
         if (!asset.isFile) {
-            logger.warn("Bundled rootfs asset absen, first boot bakal download parrot core.")
+            logger.warn("Bundled rootfs asset is absent, first boot will download the parrot core.")
             return@doLast
         }
         check(asset.length() > 50L * 1024L * 1024L) {
@@ -93,11 +93,11 @@ val verifyBundledRootfs by tasks.registering {
 }
 
 android {
-    namespace = "com.parrotos"
+    namespace = "com.mikasa.nop"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.parrotos"
+        applicationId = "com.mikasa.nop"
         minSdk = 28  // Android 9+ (modern root tools, Camera2 stable)
         targetSdk = 35
         versionCode = 1

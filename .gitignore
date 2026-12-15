@@ -18,5 +18,5 @@ rootfs/
 *.tgz
 !android/app/src/main/assets/rootfs/
 !android/app/src/main/assets/rootfs/README.md
-# rootfs parrot ~102 MB, download via scripts/fetch-parrot-rootfs.sh
+# parrot rootfs is ~102 MB, download via scripts/fetch-parrot-rootfs.sh
 android/app/src/main/assets/rootfs/parrotos-rootfs-arm64.tgz
