@@ -73,7 +73,7 @@ jobs:
           for p in tree.getroot().iter('project'):
               path = p.get('path') or ''
               name = p.get('name') or ''
-              if path.startswith('device/') or (path.startswith('kernel/') and path != 'kernel/configs') or path == 'cts' or (path.startswith('test/') and not path.startswith('test/suite_harness')) or path.startswith('developers/') or path.startswith(('prebuilts/abi-dumps', 'prebuilts/ndk', 'prebuilts/devguide')):
+              if path.startswith('device/') or (path.startswith('kernel/') and path != 'kernel/configs') or path == 'cts' or (path.startswith('test/') and not path.startswith('test/suite_harness')) or path.startswith('developers/') or path.startswith(('prebuilts/abi-dumps', 'prebuilts/devguide')):
                   out.append(f'<remove-project name="{name}" />')
           out.append('</manifest>')
           open('.repo/local_manifests/slim.xml', 'w').write('\n'.join(out))
