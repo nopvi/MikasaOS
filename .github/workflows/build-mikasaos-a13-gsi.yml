@@ -140,12 +140,15 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64"}
+          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64", "microdroid_crosvm_bootloader", "microdroid_crosvm_bootloader.avbpubkey"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|contents|stub_libs|header_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars|partitions)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z])[^"]*"'
           dropnames = {"virt_test_kernel", "microdroid_boot-5.10"}
           listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|rustlibs|header_libs|contents|stub_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars|partitions)\s*:\s*\['
           def clean(blk):
+              for d in dead:
+                  blk = blk.replace(f'$(location :{d})', '').replace(f'$(location {d})', '')
+              blk = re.sub(r'\$\(location\s+:?(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z])[^)]*\)', '', blk, flags=re.I)
               parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
               tok = '"(?:' + '|'.join(parts) + ')"'
               out, inlist, depth = [], False, 0
