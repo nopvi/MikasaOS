@@ -130,6 +130,14 @@ jobs:
                               break
                       yield i, j, m.group(1), ''.join(lines[i:j])
                       i = j
+                  elif lines[i] and not lines[i][0].isspace() and re.match(r'[A-Za-z_][\w]*\s*=\s*\[', lines[i]):
+                      j = i + 1
+                      if ']' not in lines[i]:
+                          while j < len(lines) and not lines[j].startswith(']'):
+                              j += 1
+                          j += 1
+                      yield i, j, 'variable', ''.join(lines[i:j])
+                      i = j
                   else:
                       i += 1
           dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64"}
@@ -142,7 +150,7 @@ jobs:
               tok = '"(?:' + '|'.join(parts) + ')"'
               out, inlist, depth = [], False, 0
               for l in blk.splitlines(True):
-                  if not inlist and re.match(listkey, l):
+                  if not inlist and (re.match(listkey, l) or re.match(r'\s*[\w]+\s*=\s*\[', l)):
                       inlist = True
                   if inlist:
                       s = l.strip().strip(',')
@@ -166,11 +174,13 @@ jobs:
                   repl = {}
                   for a, b, t, blk in spans(lines):
                       nm = re.search(r'name\s*:\s*"([^"]+)"', blk)
-                      protected = t.endswith('defaults') or t == 'filegroup' or bool(nm and nm.group(1).endswith('defaults'))
+                      protected = t.endswith('defaults') or t == 'filegroup' or t == 'variable' or bool(nm and nm.group(1).endswith('defaults'))
                       direct = t == 'csuite_test' or bool(nm and nm.group(1) in dropnames) or bool(re.search(lst + badpat, blk, re.S | re.I))
                       hit = direct
                       if not hit and dead:
                           hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
+                      if t == 'variable':
+                          hit = bool(re.search(badpat, blk, re.I)) or any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
                       if hit and not protected and direct:
                           repl[(a, b)] = ''
                           if nm:
