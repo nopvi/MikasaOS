@@ -135,6 +135,7 @@ jobs:
           dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|contents|stub_libs|header_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z])[^"]*"'
+          dropnames = {"virt_test_kernel"}
           listkey = r'\s*(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|rustlibs|header_libs|contents|stub_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars)\s*:\s*\['
           def clean(blk):
               parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
@@ -166,7 +167,7 @@ jobs:
                   for a, b, t, blk in spans(lines):
                       nm = re.search(r'name\s*:\s*"([^"]+)"', blk)
                       protected = t.endswith('defaults') or t == 'filegroup' or bool(nm and nm.group(1).endswith('defaults'))
-                      direct = t == 'csuite_test' or bool(re.search(lst + badpat, blk, re.S | re.I))
+                      direct = t == 'csuite_test' or bool(nm and nm.group(1) in dropnames) or bool(re.search(lst + badpat, blk, re.S | re.I))
                       hit = direct
                       if not hit and dead:
                           hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
