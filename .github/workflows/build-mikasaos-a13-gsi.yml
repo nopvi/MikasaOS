@@ -140,7 +140,7 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64", "microdroid_crosvm_bootloader", "microdroid_crosvm_bootloader.avbpubkey", "StagedInstallTestApexV2", "TestAppAv1", "TestAppAv2", "TestAppACrashingV2"}
+          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64", "microdroid_crosvm_bootloader", "microdroid_crosvm_bootloader.avbpubkey", "StagedInstallTestApexV2", "TestAppAv1", "TestAppAv2", "TestAppACrashingV2", "cts-keyset-test-b"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|contents|stub_libs|header_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars|partitions|apps|binaries)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z]|StagedInstall\w*)[^"]*"'
           dropnames = {"virt_test_kernel", "microdroid_boot-5.10"}
@@ -149,10 +149,13 @@ jobs:
               for d in dead:
                   blk = blk.replace(f'$(location :{d})', '').replace(f'$(location {d})', '')
               blk = re.sub(r'\$\(location\s+:?(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z])[^)]*\)', '', blk, flags=re.I)
-              parts = [badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
+              parts = ['(:)?' + badpat[1:-1]] + ['(:)?' + re.escape(d) for d in sorted(dead)]
               tok = '"(?:' + '|'.join(parts) + ')"'
               out, inlist, depth = [], False, 0
               for l in blk.splitlines(True):
+                  sm = re.match(r'^(\s*[\w]+:\s*")([^"]*)(")', l)
+                  if sm and not re.match(r'\s*name\s*:', l) and re.fullmatch(tok, '"' + sm.group(2) + '"', re.I):
+                      l = l[:sm.start(2)] + 'platform' + l[sm.end(2):]
                   if not inlist and (re.match(listkey, l) or re.match(r'\s*[\w]+\s*=\s*\[', l)):
                       inlist = True
                   if inlist:
@@ -181,7 +184,10 @@ jobs:
                       direct = t == 'csuite_test' or bool(nm and nm.group(1) in dropnames) or bool(re.search(lst + badpat, blk, re.S | re.I))
                       hit = direct
                       if not hit and dead:
-                          hit = bool(re.search(lst, blk)) and any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
+                          for d in dead:
+                              if (f'"{d}"' in blk or f'":{d}"' in blk) and (bool(re.search(lst, blk)) or re.search(r':\s*":?' + re.escape(d) + r'"', blk)):
+                                  hit = True
+                                  break
                       if t == 'variable':
                           hit = bool(re.search(badpat, blk, re.I)) or any(f'"{d}"' in blk or f'":{d}"' in blk for d in dead)
                       if hit and not protected and direct:
