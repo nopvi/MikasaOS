@@ -140,7 +140,7 @@ jobs:
                       i = j
                   else:
                       i += 1
-          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64", "microdroid_crosvm_bootloader", "microdroid_crosvm_bootloader.avbpubkey", "StagedInstallTestApexV2", "TestAppAv1", "TestAppAv2", "TestAppACrashingV2", "cts-keyset-test-b", "mkenvimage_slim"}
+          dead = {"jsonlib", "libvts_vintf_test_common", "libgfxstream_backend", "libcdisk_spec", "libimage_aggregator", "print-test-util-lib", "Nene", "tombstone_transmit.microdroid", "virt_device_prebuilts_kernel_modules_microdroid-5.10-arm64", "virt_device_prebuilts_kernel_modules_microdroid-5.10-x86_64", "microdroid_crosvm_bootloader", "microdroid_crosvm_bootloader.avbpubkey", "StagedInstallTestApexV2", "TestAppAv1", "TestAppAv2", "TestAppACrashingV2", "cts-keyset-test-b", "mkenvimage_slim", "append_squashfs_overlay"}
           lst = r'(defaults|deps|libs|required|static_libs|shared_libs|whole_static_libs|data_deps|data\w*|contents|stub_libs|header_libs|export_static_lib_headers|export_shared_lib_headers|export_header_lib_headers|srcs|jars|partitions|apps|binaries|tools)\s*:\s*\[[^\]]*'
           badpat = r'"(cts[-_]|mts[-_]|vts[-_]|libcuttlefish[-_]|compatibility[-_]|libnativetesthelper[-_]|cts[A-Z]|vts[A-Z]|StagedInstall\w*)[^"]*"'
           dropnames = {"virt_test_kernel", "microdroid_boot-5.10"}
