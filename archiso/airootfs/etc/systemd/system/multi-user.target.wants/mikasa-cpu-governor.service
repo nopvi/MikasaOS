@@ -1,1 +1,1 @@
-/usr/lib/systemd/system/mikasa-cpu-governor.service
+/etc/systemd/system/mikasa-cpu-governor.service

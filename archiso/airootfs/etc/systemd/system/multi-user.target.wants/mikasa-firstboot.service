@@ -1,1 +1,1 @@
-/usr/lib/systemd/system/mikasa-firstboot.service
+/etc/systemd/system/mikasa-firstboot.service
