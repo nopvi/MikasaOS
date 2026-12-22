@@ -16,6 +16,9 @@ jobs:
     container:
       image: archlinux:latest
       options: --privileged
+    defaults:
+      run:
+        shell: bash
     env:
       CCACHE_DIR: /tmp/ccache
       CCACHE_MAXSIZE: 5G
@@ -40,7 +43,8 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel archiso jq ccache file python \
-            bc ncurses pahole xmlto inetutils clang lld
+            bc ncurses pahole xmlto inetutils cpio perl tar xz zstd \
+            openssl libelf kmod flex bison clang lld llvm llvm-libs
 
       - name: Pre-build lint and debug checks
         run: bash scripts/debug-check.sh

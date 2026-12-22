@@ -19,45 +19,69 @@ if [[ ! -f "${FRAGMENT}" ]]; then
   exit 1
 fi
 
+FALLBACK_TARBALL="linux-6.12.tar.xz"
+FALLBACK_URL="https://cdn.kernel.org/pub/linux/kernel/v6.x/${FALLBACK_TARBALL}"
+
+fetch_source() {
+  if [[ -f "${WORKDIR}/src/Makefile" ]]; then
+    log "Using existing kernel source at ${WORKDIR}/src"
+    return
+  fi
+
+  rm -rf "${WORKDIR}/src"
+  log "Cloning ${KERNEL_REPO}"
+  if git clone --depth=1 "${KERNEL_REPO}" "${WORKDIR}/src" 2>/dev/null && [[ -f "${WORKDIR}/src/Makefile" ]]; then
+    return
+  fi
+
+  # nopvi/mikasaOS-kernel may still be empty; fall back to a pinned LTS tarball.
+  log "Kernel repo is empty or unavailable; using Linux 6.12 LTS tarball"
+  rm -rf "${WORKDIR}/src"
+  mkdir -p "${WORKDIR}/src"
+  if [[ ! -s "${WORKDIR}/${FALLBACK_TARBALL}" ]]; then
+    curl -fL --retry 3 -o "${WORKDIR}/${FALLBACK_TARBALL}" "${FALLBACK_URL}"
+  fi
+  tar -xJf "${WORKDIR}/${FALLBACK_TARBALL}" -C "${WORKDIR}/src" --strip-components=1
+  [[ -f "${WORKDIR}/src/Makefile" ]] || { echo "Kernel source is missing Makefile" >&2; exit 1; }
+}
+
 mkdir -p "${WORKDIR}"
-if [[ ! -d "${WORKDIR}/src/.git" ]]; then
-  log "Cloning kernel source"
-  git clone --depth=1 "${KERNEL_REPO}" "${WORKDIR}/src"
-else
-  log "Using existing kernel source at ${WORKDIR}/src"
-fi
-
+fetch_source
 cd "${WORKDIR}/src"
-
-# Prefer an Arch-style base config if present, otherwise fall back to defconfig.
-if [[ -f arch/x86/configs/archlinux_defconfig ]]; then
-  make mrproper
-  make archlinux_defconfig
-elif [[ -f arch/x86/configs/x86_64_defconfig ]]; then
-  make mrproper
-  make x86_64_defconfig
-else
-  make mrproper
-  make defconfig
-fi
-
-./scripts/kconfig/merge_config.sh -m .config "${FRAGMENT}"
-make olddefconfig
 
 # Performance-oriented compiler flags.
 export KCFLAGS="${KCFLAGS:--O2 -pipe -march=x86-64-v2}"
 export KCPPFLAGS="${KCPPFLAGS:--march=x86-64-v2}"
 
 MAKE_ARGS=(-j"${JOBS}")
+USE_LLVM=0
 if command -v clang >/dev/null 2>&1 && command -v ld.lld >/dev/null 2>&1; then
-  log "Building with Clang/LLVM (ThinLTO if enabled by config)"
+  log "Building with Clang/LLVM"
   MAKE_ARGS+=(LLVM=1 LLVM_IAS=1)
-  # Enable ThinLTO when the config supports it and clang is in use.
-  scripts/config --enable LTO_CLANG_THIN 2>/dev/null || true
-  scripts/config --disable LTO_NONE 2>/dev/null || true
-  make olddefconfig
+  USE_LLVM=1
 else
   log "Building with GCC"
+fi
+
+# Prefer an Arch-style base config if present, otherwise fall back to defconfig.
+make mrproper
+if [[ -f arch/x86/configs/archlinux_defconfig ]]; then
+  make "${MAKE_ARGS[@]}" archlinux_defconfig
+elif [[ -f arch/x86/configs/x86_64_defconfig ]]; then
+  make "${MAKE_ARGS[@]}" x86_64_defconfig
+else
+  make "${MAKE_ARGS[@]}" defconfig
+fi
+
+./scripts/kconfig/merge_config.sh -m .config "${FRAGMENT}"
+make "${MAKE_ARGS[@]}" olddefconfig
+
+if (( USE_LLVM )); then
+  # Detected compiler must be clang before ThinLTO becomes selectable.
+  scripts/config --enable LTO_CLANG_THIN
+  scripts/config --disable LTO_NONE
+  make "${MAKE_ARGS[@]}" olddefconfig
+  grep -q '^CONFIG_LTO_CLANG_THIN=y' .config || log "ThinLTO unavailable, continuing without LTO"
 fi
 
 log "Compiling kernel (jobs=${JOBS})"
