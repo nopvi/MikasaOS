@@ -28,10 +28,14 @@ mkdir -p "${XDG_CONFIG_HOME}"
 cp -a "${SKEL}/.config/." "${XDG_CONFIG_HOME}/"
 
 # Host-only boot hooks are not present in the build container.
-sed -i '/^exec-once = \/usr\/local\/bin\//d' "${XDG_CONFIG_HOME}/hypr/hyprland.conf"
+sed -i '/usr\/local\/bin\//d' "${XDG_CONFIG_HOME}/hypr/hyprland.conf"
+[[ -f "${XDG_CONFIG_HOME}/hypr/hyprland.lua" ]] && sed -i '/usr\/local\/bin\//d' "${XDG_CONFIG_HOME}/hypr/hyprland.lua"
 
-printf '[capture-ui] starting headless Hyprland\n'
-dbus-run-session -- Hyprland --config "${XDG_CONFIG_HOME}/hypr/hyprland.conf" \
+HYPR_CONFIG="${XDG_CONFIG_HOME}/hypr/hyprland.lua"
+[[ -f "${HYPR_CONFIG}" ]] || HYPR_CONFIG="${XDG_CONFIG_HOME}/hypr/hyprland.conf"
+
+printf '[capture-ui] starting headless Hyprland with %s\n' "${HYPR_CONFIG##*/}"
+dbus-run-session -- Hyprland --config "${HYPR_CONFIG}" \
   > "${PREVIEW_HOME}/hyprland.log" 2>&1 &
 HYPRLAND_PID=$!
 
@@ -55,7 +59,16 @@ if [[ -z "${WAYLAND_DISPLAY:-}" ]] || [[ ! -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISP
   exit 1
 fi
 
-sleep 6
+# Wait for a monitor and the Waybar layer before grabbing the frame.
+for _ in $(seq 1 40); do
+  if hyprctl monitors -j 2>/dev/null | jq -e 'length > 0' >/dev/null 2>&1 &&
+     hyprctl layers -j 2>/dev/null | jq -e '.. | objects | select(.namespace? == "waybar")' >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.25
+done
+
+sleep 5
 printf '[capture-ui] capturing %s\n' "${OUT}"
 grim "${OUT}"
 printf '[capture-ui] done\n'

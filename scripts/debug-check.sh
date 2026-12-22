@@ -63,6 +63,20 @@ else
   fail "Hyprland config missing"
 fi
 
+# Hyprland Lua config (required by Hyprland 0.57+)
+LUA_CONF="${ROOT}/archiso/airootfs/etc/skel/.config/hypr/hyprland.lua"
+if [[ -f "${LUA_CONF}" ]] && command -v luac >/dev/null 2>&1; then
+  if luac -p "${LUA_CONF}"; then
+    ok "Hyprland Lua config syntax"
+  else
+    fail "Hyprland Lua config syntax"
+  fi
+elif [[ -f "${LUA_CONF}" ]]; then
+  warn "luac not installed, skipped Hyprland Lua syntax check"
+else
+  fail "Hyprland Lua config missing"
+fi
+
 # Waybar JSONC via jq
 WAYBAR="${ROOT}/archiso/airootfs/etc/skel/.config/waybar/config.jsonc"
 if [[ -f "${WAYBAR}" ]] && command -v jq >/dev/null 2>&1; then

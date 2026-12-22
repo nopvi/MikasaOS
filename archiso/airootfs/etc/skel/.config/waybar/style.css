@@ -4,7 +4,7 @@
   color: #ffffff;
 }
 
-#bar {
+window#waybar {
   background: rgba(15, 25, 45, 0.72);
   border: 1px solid rgba(120, 170, 255, 0.18);
   border-radius: 16px;
@@ -12,9 +12,9 @@
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
 
-#modules-left,
-#modules-center,
-#modules-right {
+.modules-left,
+.modules-center,
+.modules-right {
   padding: 0 14px;
 }
 
@@ -44,7 +44,7 @@
   color: #ffffff;
 }
 
-#hyprland-window,
+#window,
 #mpris,
 #tray,
 #custom-cpu,
@@ -56,7 +56,7 @@
   padding: 0 10px;
 }
 
-#hyprland-window {
+#window {
   color: rgba(255, 255, 255, 0.88);
   border-left: 1px solid rgba(255, 255, 255, 0.10);
 }
