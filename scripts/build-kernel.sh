@@ -19,7 +19,7 @@ if [[ ! -f "${FRAGMENT}" ]]; then
   exit 1
 fi
 
-FALLBACK_TARBALL="linux-6.12.tar.xz"
+FALLBACK_TARBALL="linux-6.12.123.tar.xz"
 FALLBACK_URL="https://cdn.kernel.org/pub/linux/kernel/v6.x/${FALLBACK_TARBALL}"
 
 fetch_source() {
