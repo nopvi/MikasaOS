@@ -1,0 +1,82 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 44,
+  "margin": "10px 16px 0 16px",
+  "modules-left": ["custom/arch", "hyprland/workspaces", "hyprland/window"],
+  "modules-center": ["mpris"],
+  "modules-right": ["tray", "custom/cpu", "custom/ram", "battery", "pulseaudio", "clock", "custom/power"],
+
+  "custom/arch": {
+    "format": "󰣇",
+    "tooltip": "MikasaOS Launcher",
+    "on-click": "wofi --show drun"
+  },
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "active-only": false,
+    "all-outputs": false
+  },
+  "hyprland/window": {
+    "format": "󰅣 {}",
+    "separate-outputs": true,
+    "max-length": 42,
+    "tooltip": true
+  },
+  "mpris": {
+    "format": "󰕊 {artist} - {title}",
+    "format-paused": "󰐌 {artist} - {title}",
+    "format-stopped": "󰐌",
+    "max-length": 46,
+    "interval": 2,
+    "on-click": "playerctl play-pause",
+    "on-scroll-up": "playerctl next",
+    "on-scroll-down": "playerctl previous"
+  },
+  "tray": {
+    "spacing": 6
+  },
+  "custom/cpu": {
+    "exec": "printf '󰍛 %s%%' $(ps -eo pcpu | awk 'NR>1{s+=$1} END{printf \"%.0f\", s}')",
+    "interval": 3,
+    "format": "{}",
+    "tooltip": "CPU load"
+  },
+  "custom/ram": {
+    "exec": "printf '󰾆 %s%%' $(free | awk '/Mem/{printf \"%.0f\", $3/$2*100}')",
+    "interval": 3,
+    "format": "{}",
+    "tooltip": "Memory usage"
+  },
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-full": "󰂄 {capacity}%",
+    "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂂", "󰂄"],
+    "states": {
+      "warning": 20,
+      "critical": 10
+    }
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟 muted",
+    "format-icons": {
+      "default": ["󰝟", "󰰋", "󰕿", "󰖀", "󰕾"]
+    },
+    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
+    "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%"
+  },
+  "clock": {
+    "format": "{:%a, %d/%m/%Y %H:%M}",
+    "tooltip-format": "<big>{:%A, %d %B %Y}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+  "custom/power": {
+    "format": "󰐥",
+    "tooltip": "Power & Settings",
+    "on-click": "wofi --show drun | sh",
+    "on-click-right": "loginctl lock-session"
+  }
+}

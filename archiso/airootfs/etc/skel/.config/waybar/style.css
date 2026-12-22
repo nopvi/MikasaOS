@@ -1,0 +1,93 @@
+* {
+  font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#bar {
+  background: rgba(15, 25, 45, 0.72);
+  border: 1px solid rgba(120, 170, 255, 0.18);
+  border-radius: 16px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+#modules-left,
+#modules-center,
+#modules-right {
+  padding: 0 14px;
+}
+
+#custom-arch {
+  font-size: 20px;
+  padding: 0 12px 0 4px;
+  color: #7fb2ff;
+}
+
+#workspaces button {
+  padding: 3px 10px;
+  margin: 0 2px;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+#workspaces button.active {
+  background: rgba(94, 156, 255, 0.28);
+  color: #ffffff;
+}
+
+#workspaces button:hover,
+#workspaces button.empty:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+}
+
+#hyprland-window,
+#mpris,
+#tray,
+#custom-cpu,
+#custom-ram,
+#battery,
+#pulseaudio,
+#clock,
+#custom-power {
+  padding: 0 10px;
+}
+
+#hyprland-window {
+  color: rgba(255, 255, 255, 0.88);
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+#mpris {
+  color: #cfe4ff;
+  max-width: 420px;
+}
+
+#tray {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  margin: 4px 6px;
+  padding: 0 10px;
+}
+
+#battery.warning,
+#battery.critical {
+  color: #ff8b8b;
+}
+
+#custom-power {
+  color: #ff9b9b;
+  font-size: 15px;
+}
+
+tooltip {
+  background: rgba(15, 25, 45, 0.92);
+  border: 1px solid rgba(120, 170, 255, 0.25);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  padding: 8px 12px;
+}
