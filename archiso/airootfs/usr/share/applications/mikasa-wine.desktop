@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wine Windows Program Loader
+Comment=Run Windows executables with Wine (WoW64)
+Exec=/usr/local/bin/mikasa-wine-open %f
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-ms-shortcut;
+NoDisplay=true
+Icon=wine
+Categories=Utility;

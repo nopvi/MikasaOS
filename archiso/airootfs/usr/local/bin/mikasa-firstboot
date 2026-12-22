@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# One-time system defaults for MikasaOS live/installed sessions.
+mkdir -p /var/lib
+
+# Enable core services.
+systemctl enable --now NetworkManager.service >/dev/null 2>&1 || true
+systemctl enable --now systemd-zram-setup@zram0.service >/dev/null 2>&1 || true
+systemctl enable --now mikasa-cpu-governor.service >/dev/null 2>&1 || true
+systemctl enable --now nftables.service >/dev/null 2>&1 || true
+
+# Load binder modules for Waydroid (no-op if built-in).
+modprobe binder_linux devices="binder,hwbinder,vndbinder" >/dev/null 2>&1 || true
+modprobe ashmem_linux >/dev/null 2>&1 || true
+
+# Pre-create default user directories on skeleton for new users.
+mkdir -p /etc/skel/Desktop /etc/skel/Downloads /etc/skel/Pictures
+
+# Populate the live user's home from /etc/skel on first boot.
+if [[ ! -d /home/arch/.config/hypr ]]; then
+  mkdir -p /home/arch
+  cp -a /etc/skel/. /home/arch/
+  chown -R 1000:1000 /home/arch
+fi
+
+touch /var/lib/mikasaos-firstboot.done

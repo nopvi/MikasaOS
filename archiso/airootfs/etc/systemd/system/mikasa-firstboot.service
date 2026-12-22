@@ -1,0 +1,13 @@
+[Unit]
+Description=MikasaOS first boot setup
+ConditionPathExists=!/var/lib/mikasaos-firstboot.done
+After=network-online.target NetworkManager.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mikasa-firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

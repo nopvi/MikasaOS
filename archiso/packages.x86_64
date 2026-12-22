@@ -1,0 +1,51 @@
+# Base system
+base
+linux-firmware
+mkinitcpio
+mkinitcpio-archiso
+networkmanager
+sudo
+mesa
+vulkan-intel
+vulkan-radeon
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+zram-generator
+gamemode
+dbus
+polkit
+
+# Wayland UI
+hyprland
+waybar
+kitty
+wofi
+swaybg
+ttf-jetbrains-mono-nerd
+wl-clipboard
+polkit-gnome
+playerctl
+brightnessctl
+xdg-utils
+xdg-user-dirs
+noto-fonts
+
+# Windows app support (WoW64, no multilib)
+wine
+winetricks
+
+# Android app support
+waydroid
+lxc
+dnsmasq
+nftables
+
+# Utilities
+git
+jq
+nano
+htop
+grim
+slurp

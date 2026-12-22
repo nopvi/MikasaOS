@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Launch Windows executables with Wine (WoW64).
+export WINEPREFIX="${WINEPREFIX:-$HOME/.wine}"
+export WINEARCH=win64
+export WINEDEBUG="${WINEDEBUG:--all}"
+
+exec /usr/bin/wine "$@"

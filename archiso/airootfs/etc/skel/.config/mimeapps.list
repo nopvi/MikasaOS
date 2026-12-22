@@ -1,0 +1,4 @@
+[Default Applications]
+application/x-ms-dos-executable=mikasa-wine.desktop
+application/x-msi=mikasa-wine.desktop
+application/x-ms-shortcut=mikasa-wine.desktop
