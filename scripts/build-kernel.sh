@@ -118,13 +118,10 @@ default_image="/boot/initramfs-${preset}.img"
 PRESET
 done
 
-# Minimal mkinitcpio.conf tuned for live boot.
-mkdir -p "${AIROOTFS}/etc"
-cat > "${AIROOTFS}/etc/mkinitcpio.conf" <<CONF
-MODULES=(zram btrfs ext4 vfat)
-BINARIES=()
-FILES=()
-HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
+# Live ISO initramfs hooks; drop-in wins over the base mkinitcpio.conf.
+mkdir -p "${AIROOTFS}/etc/mkinitcpio.conf.d"
+cat > "${AIROOTFS}/etc/mkinitcpio.conf.d/archiso.conf" <<CONF
+HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt block filesystems keyboard keymap)
 COMPRESSION="zstd"
 COMPRESSION_OPTIONS=(-3 -T0)
 CONF

@@ -17,11 +17,4 @@ modprobe ashmem_linux >/dev/null 2>&1 || true
 # Pre-create default user directories on skeleton for new users.
 mkdir -p /etc/skel/Desktop /etc/skel/Downloads /etc/skel/Pictures
 
-# Populate the live user's home from /etc/skel on first boot.
-if [[ ! -d /home/arch/.config/hypr ]]; then
-  mkdir -p /home/arch
-  cp -a /etc/skel/. /home/arch/
-  chown -R 1000:1000 /home/arch
-fi
-
 touch /var/lib/mikasaos-firstboot.done

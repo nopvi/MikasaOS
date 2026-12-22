@@ -22,7 +22,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
     hl.exec_cmd("polkit-gnome-authentication-agent-1")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("/usr/local/bin/mikasa-waydroid-init")
+    hl.exec_cmd("sudo -n /usr/local/bin/mikasa-waydroid-init || true")
 end)
 
 hl.config({

@@ -2,7 +2,12 @@
 set -euo pipefail
 
 # Initialize Waydroid (Vanilla, no GAPPS) and enable multi-window mode.
-# Run as root after network is available.
+# Usage: sudo setup-waydroid.sh [--reset]
+
+FORCE=0
+if [[ "${1:-}" == "--reset" || "${1:-}" == "-f" ]]; then
+  FORCE=1
+fi
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
   echo "Run as root: sudo $0" >&2
@@ -20,9 +25,12 @@ if ! command -v waydroid >/dev/null 2>&1; then
   exit 1
 fi
 
-log "Initializing Waydroid (VANILLA)"
-# VANILLA image (no GAPPS). --force resets an existing init if requested.
-waydroid init -f -s VANILLA
+if (( FORCE )) || [[ ! -f /var/lib/waydroid/images/system.img ]]; then
+  log "Initializing Waydroid (VANILLA)"
+  waydroid init -f -s VANILLA
+else
+  log "Waydroid image already present"
+fi
 
 log "Enabling multi-window mode"
 # persist.waydroid.multi_windows keeps Android apps in normal Hyprland windows.
@@ -33,8 +41,6 @@ persist.waydroid.width=1280
 persist.waydroid.height=720
 PROP
 waydroid prop set persist.waydroid.multi_windows true
-waydroid prop set persist.waydroid.width 1280
-waydroid prop set persist.waydroid.height 720
 waydroid prop set persist.waydroid.width 1280
 waydroid prop set persist.waydroid.height 720
 

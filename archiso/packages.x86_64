@@ -3,6 +3,10 @@ base
 linux-firmware
 mkinitcpio
 mkinitcpio-archiso
+syslinux
+edk2-shell
+intel-ucode
+amd-ucode
 networkmanager
 sudo
 mesa
