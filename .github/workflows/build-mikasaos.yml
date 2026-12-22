@@ -1,0 +1,134 @@
+name: Build MikasaOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      enable_debug_ssh:
+        description: Open tmate session when the build fails
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    env:
+      CCACHE_DIR: /tmp/ccache
+      CCACHE_MAXSIZE: 5G
+      PATH: /usr/lib/ccache/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - name: Disk cleanup
+        run: |
+          df -h / /tmp || true
+          rm -rf /var/cache/pacman/pkg/* /root/.cache/* /tmp/* 2>/dev/null || true
+          rm -rf /usr/local/lib/android /opt/hostedtoolcache /usr/share/dotnet 2>/dev/null || true
+          df -h / /tmp || true
+
+      - name: Bootstrap git for checkout
+        run: |
+          pacman-key --init
+          pacman-key --populate
+          pacman -Sy --noconfirm git archlinux-keyring
+
+      - uses: actions/checkout@v4
+
+      - name: Install base build tools
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel archiso jq ccache file python \
+            bc ncurses pahole xmlto inetutils clang lld
+
+      - name: Pre-build lint and debug checks
+        run: bash scripts/debug-check.sh
+
+      - name: Build MikasaKernel
+        id: kernel
+        run: |
+          set -o pipefail
+          mkdir -p out/debug-logs
+          bash scripts/build-kernel.sh /tmp/mikasa-kernel-build 2>&1 | tee /tmp/build-kernel.log
+
+      - name: Save kernel failure log
+        if: failure() && steps.kernel.outcome == 'failure'
+        run: tail -n 100 /tmp/build-kernel.log > out/debug-logs/kernel-error.log || true
+
+      - name: Install headless preview packages
+        if: always() && steps.kernel.outcome == 'success'
+        run: |
+          pacman -S --noconfirm --needed \
+            grim dbus swaybg waybar hyprland polkit-gnome \
+            pipewire ttf-jetbrains-mono-nerd
+
+      - name: Headless UI screenshot
+        id: preview
+        if: steps.kernel.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p out
+          bash scripts/capture-ui.sh out/mikasaos-ui-preview.png 2>&1 | tee /tmp/capture-ui.log
+
+      - name: Upload UI screenshot
+        if: steps.preview.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikasaos-ui-screenshot
+          path: out/mikasaos-ui-preview.png
+          if-no-files-found: warn
+
+      - name: Build ISO
+        id: iso
+        if: steps.kernel.outcome == 'success'
+        run: |
+          set -o pipefail
+          mkdir -p out /tmp/archiso-tmp
+          mkarchiso -v -w /tmp/archiso-tmp -o out/ archiso/ 2>&1 | tee /tmp/mkarchiso.log
+
+      - name: Save ISO failure log
+        if: failure() && steps.iso.outcome == 'failure'
+        run: tail -n 100 /tmp/mkarchiso.log > out/debug-logs/mkarchiso-error.log || true
+
+      - name: Upload debug logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-logs
+          path: out/debug-logs/
+          if-no-files-found: ignore
+
+      - name: Post-build checks and checksums
+        if: steps.iso.outcome == 'success'
+        run: |
+          set -euo pipefail
+          ISO="$(find out -maxdepth 1 -name '*.iso' -print -quit)"
+          if [[ -z "${ISO}" ]]; then
+            echo "No ISO produced" >&2
+            exit 1
+          fi
+          SIZE_BYTES="$(stat -c %s "${ISO}")"
+          SIZE_MIB=$((SIZE_BYTES / 1048576))
+          echo "ISO size: ${SIZE_MIB} MiB (${SIZE_BYTES} bytes)"
+          if (( SIZE_BYTES > 2147483648 )); then
+            echo "::warning::ISO exceeds 2.0 GB: ${SIZE_MIB} MiB"
+          fi
+          sha256sum "${ISO##*/}" > out/sha256sum.txt
+          cat out/sha256sum.txt
+
+      - name: Upload ISO and checksums
+        if: steps.iso.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikasaos-iso
+          path: |
+            out/*.iso
+            out/sha256sum.txt
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Debug SSH
+        if: failure() && inputs.enable_debug_ssh
+        uses: mxschmitt/action-tmate@v3
